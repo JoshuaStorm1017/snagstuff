@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ScrollSnap — Editor</title>
+    <link rel="stylesheet" href="editor.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="toolbar" id="toolbar">
+        <div class="tool-group">
+          <button class="tool" data-tool="select" title="Select / move (V)">⤢</button>
+          <button class="tool active" data-tool="arrow" title="Arrow (A)">↗</button>
+          <button class="tool" data-tool="box" title="Rectangle (R)">▭</button>
+          <button class="tool" data-tool="ellipse" title="Ellipse (O)">◯</button>
+          <button class="tool" data-tool="line" title="Line (L)">╱</button>
+          <button class="tool" data-tool="text" title="Text (T)">T</button>
+          <button class="tool" data-tool="step" title="Step badge (S)">①</button>
+          <button class="tool" data-tool="highlight" title="Highlight (H)">▥</button>
+          <button class="tool" data-tool="blur" title="Blur / redact (B)">▦</button>
+          <button class="tool" data-tool="crop" title="Crop (C)">⛶</button>
+        </div>
+
+        <div class="tool-sep"></div>
+
+        <div class="tool-group">
+          <button class="tool" id="undo" title="Undo (⌘Z)">↶</button>
+          <button class="tool" id="redo" title="Redo (⌘⇧Z)">↷</button>
+          <button class="tool" id="delete" title="Delete selected (Del)">🗑</button>
+        </div>
+      </aside>
+
+      <div class="topbar">
+        <div class="control color-control">
+          <label>Color</label>
+          <input type="color" id="color" value="#ff3b30" />
+        </div>
+        <div class="control">
+          <label>Stroke</label>
+          <select id="stroke">
+            <option value="2">Thin</option>
+            <option value="4" selected>Medium</option>
+            <option value="7">Thick</option>
+            <option value="11">X-Thick</option>
+          </select>
+        </div>
+        <div class="control">
+          <label>Font</label>
+          <select id="fontsize">
+            <option value="16">16</option>
+            <option value="22" selected>22</option>
+            <option value="30">30</option>
+            <option value="44">44</option>
+          </select>
+        </div>
+        <div class="spacer"></div>
+        <div class="meta" id="meta"></div>
+        <button class="btn btn-ghost" id="copy">Copy</button>
+        <button class="btn btn-primary" id="download">Download PNG</button>
+      </div>
+
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="canvas"></canvas>
+        <!-- Text input overlay (shown when placing/editing text) -->
+        <textarea
+          id="text-input"
+          class="text-input"
+          spellcheck="false"
+          style="display: none"
+        ></textarea>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script src="editor.js"></script>
+  </body>
+</html>

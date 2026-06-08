@@ -1,0 +1,180 @@
+:root {
+  --bg: #16181d;
+  --panel: #1e2128;
+  --panel-hover: #262a33;
+  --border: #2c313b;
+  --text: #e8eaed;
+  --text-dim: #9aa0aa;
+  --accent: #4f9dff;
+  --accent-deep: #2b6fd6;
+  --danger: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 300px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.header {
+  padding: 14px 16px 8px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.name {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 12px 12px;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s, border-color 0.12s, transform 0.05s;
+}
+
+.mode:hover {
+  background: var(--panel-hover);
+  border-color: #39404c;
+}
+
+.mode:active {
+  transform: scale(0.985);
+}
+
+.mode-primary {
+  background: linear-gradient(135deg, #243b5e, #1e2733);
+  border-color: #34507a;
+}
+
+.mode-primary:hover {
+  background: linear-gradient(135deg, #2a4a76, #222d3b);
+}
+
+.mode-icon {
+  font-size: 18px;
+  width: 26px;
+  text-align: center;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mode-title {
+  font-weight: 600;
+}
+
+.mode-sub {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 12px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #3a4150;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex: 0 0 auto;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.status-text {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.error {
+  margin: 0 12px 12px;
+  padding: 10px 14px;
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  border-radius: 10px;
+  color: var(--danger);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+.dot {
+  opacity: 0.5;
+}

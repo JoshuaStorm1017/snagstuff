@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ScrollSnap</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <span class="logo">⤢</span>
+        <span class="name">ScrollSnap</span>
+      </div>
+    </header>
+
+    <main class="modes">
+      <button class="mode mode-primary" data-mode="capture-full-page">
+        <span class="mode-icon">⬇</span>
+        <span class="mode-text">
+          <span class="mode-title">Full page (scrolling)</span>
+          <span class="mode-sub">Stitch the whole page · ⌘⇧9</span>
+        </span>
+      </button>
+
+      <button class="mode" data-mode="capture-visible">
+        <span class="mode-icon">▢</span>
+        <span class="mode-text">
+          <span class="mode-title">Visible area</span>
+          <span class="mode-sub">Current viewport · ⌘⇧8</span>
+        </span>
+      </button>
+
+      <button class="mode" data-mode="capture-region">
+        <span class="mode-icon">⛶</span>
+        <span class="mode-text">
+          <span class="mode-title">Region</span>
+          <span class="mode-sub">Drag a rectangle · ⌘⇧7</span>
+        </span>
+      </button>
+    </main>
+
+    <div class="status" id="status" hidden>
+      <div class="spinner"></div>
+      <span class="status-text" id="status-text">Capturing…</span>
+    </div>
+
+    <div class="error" id="error" hidden></div>
+
+    <footer class="footer">
+      <a href="#" id="shortcuts-link">Edit shortcuts</a>
+      <span class="dot">·</span>
+      <span class="privacy">100% local · no servers</span>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

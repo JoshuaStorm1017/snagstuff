@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "ScrollSnap",
+  "version": "1.0.0",
+  "description": "Full-page scrolling screenshots, region/visible capture, and a light annotation editor. Local-only, no servers, no telemetry.",
+  "minimum_chrome_version": "109",
+  "permissions": ["activeTab", "scripting", "tabs", "storage", "downloads", "clipboardWrite"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "ScrollSnap",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "capture-full-page": {
+      "suggested_key": { "default": "Ctrl+Shift+9", "mac": "Command+Shift+9" },
+      "description": "Capture full scrolling page"
+    },
+    "capture-visible": {
+      "suggested_key": { "default": "Ctrl+Shift+8", "mac": "Command+Shift+8" },
+      "description": "Capture visible area"
+    },
+    "capture-region": {
+      "suggested_key": { "default": "Ctrl+Shift+7", "mac": "Command+Shift+7" },
+      "description": "Capture a region"
+    }
+  }
+}
