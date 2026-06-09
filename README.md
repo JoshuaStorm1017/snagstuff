@@ -2,7 +2,8 @@
 
 A Manifest V3 browser extension for capturing web pages — a free, self-owned
 replacement for the parts of Snagit people actually use day to day. Runs on
-**Chrome, Edge, Brave, and Firefox**.
+**Chrome, Edge, Brave, Firefox, and Safari** (Safari via a one-time Xcode
+wrapper — see below).
 
 The headline feature is **full-page scrolling capture**: screenshot an entire
 scrollable page (well past the fold) and stitch it into one tall PNG. Plus
@@ -35,21 +36,43 @@ The only permissions it uses are the standard Chrome capture/scripting APIs and
 
 ## Browser compatibility
 
-| Browser                     | Status      | How it loads                                  |
-| --------------------------- | ----------- | --------------------------------------------- |
-| Chrome (109+)               | ✅ Supported | MV3 service worker, `chrome.*` APIs           |
-| Edge (Chromium)             | ✅ Supported | Same Chromium build as Chrome                 |
-| Brave                       | ✅ Supported | Same Chromium build as Chrome                 |
-| Firefox (115+)              | ✅ Supported | MV3 event-page background, `browser.*` APIs   |
-| Safari                      | ❌ Not done  | Would need Xcode conversion (out of scope)    |
+| Browser                     | Status            | How it loads                                          |
+| --------------------------- | ----------------- | ----------------------------------------------------- |
+| Chrome (109+)               | ✅ Supported       | MV3 service worker, `chrome.*` APIs                   |
+| Edge (Chromium)             | ✅ Supported       | Same Chromium build as Chrome                         |
+| Brave                       | ✅ Supported       | Same Chromium build as Chrome                         |
+| Firefox (115+)              | ✅ Supported       | MV3 event-page background, `browser.*` APIs           |
+| Safari (16.4+, macOS)       | ✅ Supported\*     | MV3 non-persistent background page, via Xcode wrapper |
 
-The same source runs on all four. A tiny vendored shim
+\* **Safari caveat:** capture, stitching, region/visible, the full editor, and
+**copy-to-clipboard** all work the same as elsewhere. The one difference is
+**Download PNG**: Safari Web Extensions don't implement the `downloads` API, so
+ScrollSnap saves on Safari by triggering an in-page `<a download>` from the
+editor (the file lands in your Downloads via Safari's normal download flow)
+instead of going through the worker. You won't notice the difference in
+practice. See the [Safari section](#safari--xcode-wrapper) for the one-time
+build/sign steps.
+
+The same source runs on all five. A tiny vendored shim
 (`src/browser-polyfill.js`, no network/CDN) aliases `chrome` → `browser` on
-Firefox so the promise-based `browser.*` namespace is used there, while Chromium
-keeps its native promise-based `chrome.*`. The only real difference is the
-**manifest**: Chromium uses a `service_worker` background; Firefox uses a
-`background.scripts` event page plus a `browser_specific_settings.gecko` block.
-Those live in `manifest.json` (Chromium) and `manifest.firefox.json` (Firefox).
+Firefox **and Safari** (both expose the promise-based `browser.*` namespace),
+while Chromium keeps its native promise-based `chrome.*`. The shim also publishes
+a small `globalThis.SS_ENV` capability hint (`isSafari`, `hasDownloadsApi`) so
+the save path can pick the right strategy without breaking the other browsers —
+though the code feature-detects `chrome.downloads` first, so a future Safari that
+adds the API would "just work."
+
+The real per-browser difference is the **manifest**:
+
+- **Chromium** (`manifest.json`) — `service_worker` background.
+- **Firefox** (`manifest.firefox.json`) — `background.scripts` event page plus a
+  `browser_specific_settings.gecko` block.
+- **Safari** (`manifest.safari.json`) — `background.scripts` with
+  `"persistent": false` (Safari runs the background as a non-persistent page, a
+  DOM context — which is also why the `OffscreenCanvas` → DOM-`<canvas>` fallback
+  in `background.js` is exercised there). No service worker; Safari's MV3 service
+  workers are newer and less battle-tested than its background page, and the
+  background page gives us a reliable `document` for stitching.
 
 ## Install
 
@@ -93,6 +116,79 @@ Then:
 > correct manifest. You can also load Firefox directly against a hand-made folder
 > if you prefer; the build just automates the manifest swap.
 
+### Safari — Xcode wrapper
+
+Safari can run the exact same extension code, but Safari Web Extensions must be
+**wrapped in a small macOS app and run through Xcode** (Apple's model — there's
+no "load unpacked" for Safari). This is a one-time setup; after that you rebuild
+the JS and re-run the app.
+
+**Prerequisites**
+
+- **macOS** with **Xcode** installed (the full Xcode app, not just the Command
+  Line Tools — the converter ships with Xcode).
+- **Safari 16.4 or newer** (MV3 Web Extensions).
+- Node (only to run the dist build — still no npm dependencies).
+
+**1. Build the Safari dist and get the converter command**
+
+```bash
+npm run build:safari      # writes dist-safari/ with manifest.safari.json
+npm run convert:safari    # builds the dist AND prints the exact xcrun command
+```
+
+`npm run convert:safari` runs `scripts/build-safari.sh`, which is safe to run
+anywhere: it builds `dist-safari/`, validates the manifest, and prints the
+converter command. If Xcode's converter is actually installed it offers to run
+it; if not, it just shows you the command to run on your Mac. (Pass `--run` —
+`bash scripts/build-safari.sh --run` — to have it perform the conversion when
+Xcode is present.)
+
+**2. Convert the dist into an Xcode project**
+
+```bash
+xcrun safari-web-extension-converter dist-safari/ \
+  --project-location safari-app \
+  --app-name ScrollSnap \
+  --bundle-identifier com.joshstorm.scrollsnap \
+  --macos-only --no-open
+```
+
+- `--macos-only` — ScrollSnap is a desktop capture tool; skip the iOS/iPadOS
+  target. Drop this flag if you also want Safari on iPhone/iPad.
+- `--no-open` — don't auto-launch Xcode. Drop it to open the project right away.
+- This generates `safari-app/ScrollSnap/ScrollSnap.xcodeproj`.
+
+**3. Open, build, and run in Xcode**
+
+1. Open `safari-app/ScrollSnap/ScrollSnap.xcodeproj` in Xcode.
+2. Select the **ScrollSnap (macOS)** scheme and press **Run** (▶). This builds a
+   small container app that registers the extension with Safari, then launches
+   the app. You can quit the app window once it's run — the extension stays
+   registered.
+3. **Signing:** for local use, a **free Apple ID** is enough. In Xcode →
+   target → **Signing & Capabilities**, set your personal team (Xcode →
+   Settings → Accounts → add your Apple ID). No paid Developer Program needed
+   for running it yourself. (A paid account is only required to distribute it.)
+
+**4. Enable the extension in Safari**
+
+1. **Safari → Settings → Advanced →** check **"Show features for web
+   developers"** (older Safari: "Show Develop menu in menu bar").
+2. **Safari → Develop menu →** check **"Allow Unsigned Extensions"** if you ran
+   an unsigned/dev build. (You must re-check this after each Safari restart — it
+   resets for security. Signing with your Apple ID avoids this.)
+3. **Safari → Settings → Extensions →** find **ScrollSnap** and tick it on.
+   Grant it access to the sites you want to capture (Safari scopes host access
+   per-site or "Always Allow on Every Website").
+4. The ScrollSnap button appears in Safari's toolbar (you may need to
+   **View → Customize Toolbar** to drag it out). Click it for the capture modes,
+   or use the default shortcuts when a page has focus.
+
+**Rebuilding after a code change:** re-run `npm run build:safari` (or just edit
+the files Xcode references), then **Run** the app again in Xcode so Safari picks
+up the new bundle.
+
 ## Default hotkeys
 
 | Action                         | macOS         | Windows/Linux     |
@@ -109,6 +205,10 @@ Remap any of these:
 - **Firefox:** `about:addons` → the gear menu → **Manage Extension Shortcuts**.
   (Firefox blocks extensions from opening that page for you, so the popup link
   shows these directions instead of navigating.)
+- **Safari:** the suggested keys fire when the **web page has focus**. Safari has
+  no per-command remap page (no `chrome://extensions/shortcuts` equivalent), so
+  use the defaults or the toolbar button. The popup's "Edit shortcuts" link
+  explains this on Safari rather than navigating.
 
 ### Editor shortcuts
 
@@ -129,9 +229,13 @@ Enter) to apply.
   Firefox throttles similarly). ScrollSnap stays under that, so a very long page
   takes a few seconds (roughly half a second per screenful). This is expected —
   the popup shows a "frame N / total" progress indicator.
-- **Safari is not supported.** Safari uses a different extension packaging model
-  (an Xcode `safari-web-extension-converter` wrapper and a signed app). The MV3
-  source here is close to compatible but that conversion is out of scope.
+- **Safari needs the Xcode wrapper and saves differently.** Safari runs the same
+  code but must be wrapped/signed via Xcode (see the Safari section). The only
+  functional difference: Safari Web Extensions don't implement the `downloads`
+  API, so **Download PNG** saves via an in-page `<a download>` rather than the
+  worker. Copy-to-clipboard, capture, and the editor are unaffected. Also,
+  Safari resets **"Allow Unsigned Extensions"** on every restart unless you sign
+  with an Apple ID.
 - **Very tall pages are capped.** Capture stops after ~60 screenfuls and the
   editor warns that the image was truncated. This protects against runaway
   infinite-scroll pages.
@@ -158,19 +262,27 @@ modes and editor tools are structured so these can be added without a rewrite.
   commands, permissions).
 - `manifest.firefox.json` — Firefox MV3 manifest (event-page `background.scripts`
   + `browser_specific_settings.gecko`). Same source, different background shape.
+- `manifest.safari.json` — Safari MV3 manifest (`background.scripts` with
+  `"persistent": false`). Feeds the Xcode `safari-web-extension-converter`.
 - `build.js` / `npm run build` — dependency-free packager that emits
-  `dist-chrome/` and `dist-firefox/` (copies `src/` + `icons/`, drops in the
-  right manifest). Optional — the repo root is already a loadable Chromium
-  extension.
-- `src/browser-polyfill.js` — tiny vendored shim (no network/CDN). On Firefox it
-  aliases `chrome` → the promise-based `browser` namespace; no-op on Chromium.
-  Loaded first in every context (background, injected content scripts, popup,
-  editor).
+  `dist-chrome/`, `dist-firefox/`, and `dist-safari/` (copies `src/` + `icons/`,
+  drops in the right manifest). `node build.js <target>` builds just one.
+  Optional for Chromium — the repo root is already a loadable Chromium extension.
+- `scripts/build-safari.sh` / `npm run convert:safari` — builds `dist-safari/`
+  and prints (or, with `--run` + Xcode present, executes) the exact
+  `xcrun safari-web-extension-converter` command. Safe to run without Xcode.
+- `src/browser-polyfill.js` — tiny vendored shim (no network/CDN). On Firefox
+  **and Safari** it aliases `chrome` → the promise-based `browser` namespace;
+  no-op on Chromium. Also sets `globalThis.SS_ENV` (capability hints:
+  `isSafari`, `hasDownloadsApi`) for the save-path branch. Loaded first in every
+  context (background, injected content scripts, popup, editor).
 - `src/background.js` — background script. Owns `chrome.tabs.captureVisibleTab`,
   rate-limit throttling, scroll-capture orchestration, and stitching onto an
-  `OffscreenCanvas` (with a DOM-`<canvas>` fallback for Firefox's event page) at
-  the correct device-pixel ratio. Downloads use a `data:` URL on Chromium and a
-  `blob:` URL on Firefox (Firefox's `downloads` API rejects `data:` URLs).
+  `OffscreenCanvas` (with a DOM-`<canvas>` fallback for Firefox's and Safari's
+  background page) at the correct device-pixel ratio. Downloads use a `data:`
+  URL on Chromium and a `blob:` URL on Firefox (Firefox's `downloads` API rejects
+  `data:` URLs); on Safari there's no `downloads` API at all, so the worker
+  reports `unsupported` and the editor saves via an in-page `<a download>`.
 - `src/content/scroll-capture.js` — injected on demand for full-page capture.
   Measures geometry, neutralizes sticky/fixed elements, scrolls in steps, waits
   for paint/lazy-load, reports the actual scroll offset for each frame.

@@ -690,23 +690,87 @@
     }, 'image/png');
   }
 
+  // Build a sensible auto filename (matches the background worker's pattern).
+  function downloadFilename() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const stamp =
+      d.getFullYear() +
+      p(d.getMonth() + 1) +
+      p(d.getDate()) +
+      '-' +
+      p(d.getHours()) +
+      p(d.getMinutes()) +
+      p(d.getSeconds());
+    return 'scrollsnap-' + stamp + '.png';
+  }
+
+  // In-page save via <a download>. The editor runs in a normal DOM document
+  // (extension page), so this works everywhere — and it's the ONLY save path on
+  // Safari, which omits the downloads API. We prefer a blob: URL (more reliable
+  // than a multi-megabyte data: URL for tall captures) and revoke it after.
+  function saveViaAnchor(filename) {
+    const out = exportCanvas();
+    out.toBlob((blob) => {
+      if (!blob) {
+        // Last-ditch: data URL anchor.
+        const a = document.createElement('a');
+        a.href = out.toDataURL('image/png');
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Saved PNG');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch (e) {
+          /* ignore */
+        }
+      }, 60000);
+      showToast('Saved PNG');
+    }, 'image/png');
+  }
+
   function download() {
     commitText();
+    const filename = downloadFilename();
+
+    // Safari (or any browser without the downloads API): skip the worker
+    // round-trip entirely and save from this page. SS_ENV is set by the shim.
+    const env = typeof SS_ENV !== 'undefined' ? SS_ENV : null;
+    if (env && (env.isSafari || env.hasDownloadsApi === false)) {
+      saveViaAnchor(filename);
+      return;
+    }
+
     const out = exportCanvas();
     const dataUrl = out.toDataURL('image/png');
     chrome.runtime
       .sendMessage({ type: 'SS_DOWNLOAD', dataUrl })
       .then((r) => {
-        if (r && r.ok) showToast('Saved PNG');
-        else showToast('Download failed', 5000);
+        if (r && r.ok) {
+          showToast('Saved PNG');
+        } else if (r && r.unsupported) {
+          // Worker reported no downloads API → save in-page.
+          saveViaAnchor(r.filename || filename);
+        } else {
+          // Genuine failure from the downloads API → try the in-page path too.
+          saveViaAnchor(filename);
+        }
       })
       .catch(() => {
-        // Fallback: anchor download.
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = 'scrollsnap.png';
-        a.click();
-        showToast('Saved PNG');
+        // Worker unreachable (asleep / Safari) → in-page anchor fallback.
+        saveViaAnchor(filename);
       });
   }
 

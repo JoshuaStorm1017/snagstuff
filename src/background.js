@@ -395,6 +395,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'SS_DOWNLOAD') {
     const filename = 'scrollsnap-' + timestamp() + '.png';
+    // Safari Web Extensions don't implement the downloads API at all, so there's
+    // nothing to round-trip to the worker for — tell the editor to save via an
+    // in-page <a download> instead. We feature-detect rather than UA-sniff so a
+    // future Safari that adds downloads support "just works".
+    if (!chrome.downloads || typeof chrome.downloads.download !== 'function') {
+      sendResponse({ ok: false, unsupported: true, filename });
+      return true;
+    }
     downloadPng(msg.dataUrl, filename)
       .then((id) => sendResponse({ ok: true, id }))
       .catch((e) => sendResponse({ ok: false, error: String(e) }));

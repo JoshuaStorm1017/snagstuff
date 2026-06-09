@@ -49,11 +49,22 @@ document.getElementById('shortcuts-link').addEventListener('click', (e) => {
   // Firefox manages extension shortcuts at about:addons (Manage Extension
   // Shortcuts) and blocks extensions from opening that page directly, so we just
   // tell the user where to go. Chromium can deep-link to the shortcuts page.
-  const isFirefox =
-    typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
+  // Safari doesn't expose a remap UI for extension commands the way Chromium /
+  // Firefox do — the suggested keys fire when the page has focus; there's no
+  // chrome://extensions/shortcuts equivalent to navigate to.
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const isFirefox = /firefox/i.test(ua);
+  const env = typeof SS_ENV !== 'undefined' ? SS_ENV : null;
+  const isSafari = (env && env.isSafari) || (/Safari\//.test(ua) && !/Chrom(e|ium)\//.test(ua) && !isFirefox);
   if (isFirefox) {
     showError(
       'In Firefox, set shortcuts at about:addons → gear menu → Manage Extension Shortcuts.',
+    );
+    return;
+  }
+  if (isSafari) {
+    showError(
+      'In Safari, the default shortcuts (⌘⇧9 / ⌘⇧8 / ⌘⇧7) fire when the web page has focus. Safari has no per-command remap page — use the toolbar button or these defaults.',
     );
     return;
   }
