@@ -1,6 +1,22 @@
-// ScrollSnap — background service worker (MV3, module).
+// ScrollSnap — background script (MV3).
 // Owns chrome.tabs.captureVisibleTab, rate-limit throttling, scroll-capture
 // orchestration, and handing the finished image to the editor.
+//
+// Cross-browser loading:
+// - Chromium runs this as a service worker (classic, non-module). We pull in the
+//   browser API shim via importScripts so `chrome.*` semantics are uniform.
+// - Firefox runs this as an event-page background script; its manifest lists
+//   browser-polyfill.js BEFORE this file in `background.scripts`, so the shim is
+//   already applied and `importScripts` is skipped (it doesn't exist on the
+//   Firefox background window).
+if (typeof importScripts === 'function' && typeof browser === 'undefined') {
+  // Chromium service-worker path only.
+  try {
+    importScripts('browser-polyfill.js');
+  } catch (e) {
+    /* shim is a no-op on Chromium; ignore if path differs */
+  }
+}
 
 // Chrome limits captureVisibleTab to MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND (~2/sec).
 // We keep a hard floor between captures. 600ms => well under the cap, leaves headroom
@@ -15,6 +31,36 @@ const MAX_STITCH_FRAMES = 60; // ~60 viewport-heights; beyond this we stop and w
 // Small utilities
 // ---------------------------------------------------------------------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Cross-browser offscreen drawing surface.
+// - Chromium: background is a service worker (no DOM) → must use OffscreenCanvas.
+// - Firefox: background is an event-page DOM window → OffscreenCanvas is also
+//   supported in modern Firefox, but we fall back to a detached <canvas> element
+//   if OffscreenCanvas (or its convertToBlob) is unavailable.
+function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') {
+    return new OffscreenCanvas(w, h);
+  }
+  // DOM fallback (Firefox event page / any context with document).
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+// Get a PNG Blob from either an OffscreenCanvas (convertToBlob) or a DOM canvas
+// (toBlob). Returns a Promise<Blob>.
+function canvasToBlob(canvas) {
+  if (typeof canvas.convertToBlob === 'function') {
+    return canvas.convertToBlob({ type: 'image/png' });
+  }
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('canvas.toBlob returned null'));
+    }, 'image/png');
+  });
+}
 
 function timestamp() {
   const d = new Date();
@@ -97,10 +143,12 @@ async function openEditorWith(capture) {
 // stitches with OffscreenCanvas.
 // ---------------------------------------------------------------------------
 async function ensureContentScript(tabId) {
-  // Inject the orchestrator. If already present, the guard in the file no-ops.
+  // Inject the API shim first, then the orchestrator. On Firefox the shim aliases
+  // chrome->browser inside the content-script sandbox; on Chromium it's a no-op.
+  // If already present, the guard in the file no-ops.
   await chrome.scripting.executeScript({
     target: { tabId },
-    files: ['src/content/scroll-capture.js'],
+    files: ['src/browser-polyfill.js', 'src/content/scroll-capture.js'],
   });
 }
 
@@ -167,7 +215,7 @@ async function runFullPageCapture(tab) {
       const canvasW = bmp.width;
       const maxH = truncated ? viewportHeight * MAX_STITCH_FRAMES : totalHeight;
       const canvasH = Math.ceil(maxH * effectiveDpr);
-      canvas = new OffscreenCanvas(canvasW, canvasH);
+      canvas = makeCanvas(canvasW, canvasH);
       ctx = canvas.getContext('2d');
     }
 
@@ -196,7 +244,7 @@ async function runFullPageCapture(tab) {
   if (!canvas) throw new Error('No frames captured');
 
   // 5. Export.
-  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  const blob = await canvasToBlob(canvas);
   const dataUrl = await blobToDataUrl(blob);
 
   await openEditorWith({
@@ -244,7 +292,7 @@ async function runRegionCapture(tab) {
   const tabId = tab.id;
   await chrome.scripting.executeScript({
     target: { tabId },
-    files: ['src/content/region-overlay.js'],
+    files: ['src/browser-polyfill.js', 'src/content/region-overlay.js'],
   });
   const rect = await chrome.tabs.sendMessage(tabId, { type: 'SS_BEGIN_REGION' });
   if (!rect || !rect.ok) {
@@ -262,12 +310,12 @@ async function runRegionCapture(tab) {
   const sw = Math.round(width * dpr);
   const sh = Math.round(height * dpr);
 
-  const canvas = new OffscreenCanvas(sw, sh);
+  const canvas = makeCanvas(sw, sh);
   const ctx = canvas.getContext('2d');
   ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
   bmp.close();
 
-  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  const blob = await canvasToBlob(canvas);
   const cropped = await blobToDataUrl(blob);
   await openEditorWith({
     dataUrl: cropped,
@@ -291,7 +339,7 @@ async function dispatch(mode) {
   if (!tab) return notifyError('No active tab.');
   if (!isCapturableUrl(tab.url)) {
     return notifyError(
-      'ScrollSnap cannot capture this page (chrome:// pages, the Web Store, and other restricted pages are blocked by Chrome).',
+      'ScrollSnap cannot capture this page. Browser-internal pages (chrome:// / about:), the extension store, and other privileged pages are blocked by the browser.',
     );
   }
   try {
@@ -347,10 +395,48 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'SS_DOWNLOAD') {
     const filename = 'scrollsnap-' + timestamp() + '.png';
-    chrome.downloads
-      .download({ url: msg.dataUrl, filename, saveAs: false })
+    downloadPng(msg.dataUrl, filename)
       .then((id) => sendResponse({ ok: true, id }))
       .catch((e) => sendResponse({ ok: false, error: String(e) }));
     return true;
   }
 });
+
+// Download a PNG dataURL. Chromium's downloads API accepts data: URLs directly
+// from the service worker (URL.createObjectURL isn't available there). Firefox's
+// downloads API rejects data: URLs, but its background runs in a DOM window where
+// URL.createObjectURL exists — so there we convert to a blob: URL first and
+// revoke it after the download is handed off.
+async function downloadPng(dataUrl, filename) {
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    // Firefox (DOM background) path — blob URL.
+    const blob = await (await fetch(dataUrl)).blob();
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      const id = await chrome.downloads.download({
+        url: objectUrl,
+        filename,
+        saveAs: false,
+      });
+      // Revoke once the download has been registered. A short delay avoids
+      // revoking before the download actually reads the blob.
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL(objectUrl);
+        } catch (e) {
+          /* ignore */
+        }
+      }, 60000);
+      return id;
+    } catch (e) {
+      try {
+        URL.revokeObjectURL(objectUrl);
+      } catch (_) {
+        /* ignore */
+      }
+      throw e;
+    }
+  }
+  // Chromium service-worker path — data: URL works directly.
+  return chrome.downloads.download({ url: dataUrl, filename, saveAs: false });
+}

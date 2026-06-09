@@ -1,0 +1,12 @@
+{
+  "name": "scrollsnap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-page scrolling screenshot browser extension (Chrome/Edge/Brave/Firefox). Local-only.",
+  "scripts": {
+    "build": "node build.js",
+    "build:chrome": "node build.js chrome",
+    "build:firefox": "node build.js firefox",
+    "verify": "node verification/verify-stitch.js"
+  }
+}

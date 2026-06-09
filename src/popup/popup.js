@@ -46,5 +46,16 @@ document.querySelectorAll('.mode').forEach((btn) => {
 
 document.getElementById('shortcuts-link').addEventListener('click', (e) => {
   e.preventDefault();
+  // Firefox manages extension shortcuts at about:addons (Manage Extension
+  // Shortcuts) and blocks extensions from opening that page directly, so we just
+  // tell the user where to go. Chromium can deep-link to the shortcuts page.
+  const isFirefox =
+    typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
+  if (isFirefox) {
+    showError(
+      'In Firefox, set shortcuts at about:addons → gear menu → Manage Extension Shortcuts.',
+    );
+    return;
+  }
   chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
 });
