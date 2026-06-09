@@ -82,7 +82,7 @@
     }
     const dims = `${imgW}×${imgH}px`;
     metaEl.textContent = dims + (capture.title ? ' · ' + truncate(capture.title, 40) : '');
-    document.title = 'ScrollSnap — ' + dims;
+    document.title = 'SnagStuff — ' + dims;
   }
 
   function loadImage(dataUrl) {
@@ -702,7 +702,7 @@
       p(d.getHours()) +
       p(d.getMinutes()) +
       p(d.getSeconds());
-    return 'scrollsnap-' + stamp + '.png';
+    return 'snagstuff-' + stamp + '.png';
   }
 
   // In-page save via <a download>. The editor runs in a normal DOM document

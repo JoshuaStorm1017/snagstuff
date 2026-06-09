@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "ScrollSnap",
+  "name": "SnagStuff",
   "version": "1.0.0",
   "description": "Full-page scrolling screenshots, region/visible capture, and a light annotation editor. Local-only, no servers, no telemetry.",
   "minimum_chrome_version": "109",
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "ScrollSnap",
+    "default_title": "SnagStuff",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

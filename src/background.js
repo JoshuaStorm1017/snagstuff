@@ -339,7 +339,7 @@ async function dispatch(mode) {
   if (!tab) return notifyError('No active tab.');
   if (!isCapturableUrl(tab.url)) {
     return notifyError(
-      'ScrollSnap cannot capture this page. Browser-internal pages (chrome:// / about:), the extension store, and other privileged pages are blocked by the browser.',
+      'SnagStuff cannot capture this page. Browser-internal pages (chrome:// / about:), the extension store, and other privileged pages are blocked by the browser.',
     );
   }
   try {
@@ -394,7 +394,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'SS_DOWNLOAD') {
-    const filename = 'scrollsnap-' + timestamp() + '.png';
+    const filename = 'snagstuff-' + timestamp() + '.png';
     // Safari Web Extensions don't implement the downloads API at all, so there's
     // nothing to round-trip to the worker for — tell the editor to save via an
     // in-page <a download> instead. We feature-detect rather than UA-sniff so a

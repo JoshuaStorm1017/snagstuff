@@ -1,4 +1,6 @@
-# ScrollSnap
+# SnagStuff
+
+A free, open-source Snagit alternative — full-page scrolling screen capture for Chrome, Edge, Brave, Firefox, and Safari.
 
 A Manifest V3 browser extension for capturing web pages — a free, self-owned
 replacement for the parts of Snagit people actually use day to day. Runs on
@@ -24,11 +26,11 @@ editor.
   blur/pixelate (for redacting sensitive info), and crop. Color picker, stroke
   widths, font sizes, undo/redo, delete selected, move/select.
 - **Output** — copy the annotated image to the clipboard as PNG, or download it
-  as `scrollsnap-YYYYMMDD-HHMMSS.png`.
+  as `snagstuff-YYYYMMDD-HHMMSS.png`.
 
 ## Privacy
 
-ScrollSnap is **100% local**. It has **no servers, no accounts, no telemetry,
+SnagStuff is **100% local**. It has **no servers, no accounts, no telemetry,
 and zero credentials**. Nothing about the pages you capture ever leaves your
 browser — all capture, stitching, editing, and export happen on your machine.
 The only permissions it uses are the standard Chrome capture/scripting APIs and
@@ -47,7 +49,7 @@ The only permissions it uses are the standard Chrome capture/scripting APIs and
 \* **Safari caveat:** capture, stitching, region/visible, the full editor, and
 **copy-to-clipboard** all work the same as elsewhere. The one difference is
 **Download PNG**: Safari Web Extensions don't implement the `downloads` API, so
-ScrollSnap saves on Safari by triggering an in-page `<a download>` from the
+SnagStuff saves on Safari by triggering an in-page `<a download>` from the
 editor (the file lands in your Downloads via Safari's normal download flow)
 instead of going through the worker. You won't notice the difference in
 practice. See the [Safari section](#safari--xcode-wrapper) for the one-time
@@ -76,7 +78,7 @@ The real per-browser difference is the **manifest**:
 
 ## Install
 
-ScrollSnap is plain JavaScript with **no mandatory build step**.
+SnagStuff is plain JavaScript with **no mandatory build step**.
 
 ### Chrome / Edge / Brave — Load unpacked
 
@@ -85,9 +87,9 @@ ScrollSnap is plain JavaScript with **no mandatory build step**.
 2. Toggle **Developer mode** on (top-right).
 3. Click **Load unpacked**.
 4. Select the folder containing `manifest.json`
-   (`/Users/joshstorm/Projects/scrollsnap`, or `dist-chrome/` if you ran the
+   (`path/to/snagstuff`, or `dist-chrome/` if you ran the
    build).
-5. ScrollSnap appears in your toolbar. Pin it for one-click access.
+5. SnagStuff appears in your toolbar. Pin it for one-click access.
 
 Nothing to compile, no `npm install`.
 
@@ -108,7 +110,7 @@ Then:
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…**.
 3. Select `dist-firefox/manifest.json`.
-4. ScrollSnap appears in the toolbar (temporary add-ons are removed when Firefox
+4. SnagStuff appears in the toolbar (temporary add-ons are removed when Firefox
    restarts — reload it the same way after a restart).
 
 > The build is a dependency-free Node script (`build.js`) — no bundler, no
@@ -149,20 +151,20 @@ Xcode is present.)
 ```bash
 xcrun safari-web-extension-converter dist-safari/ \
   --project-location safari-app \
-  --app-name ScrollSnap \
-  --bundle-identifier com.joshstorm.scrollsnap \
+  --app-name SnagStuff \
+  --bundle-identifier com.joshstorm.snagstuff \
   --macos-only --no-open
 ```
 
-- `--macos-only` — ScrollSnap is a desktop capture tool; skip the iOS/iPadOS
+- `--macos-only` — SnagStuff is a desktop capture tool; skip the iOS/iPadOS
   target. Drop this flag if you also want Safari on iPhone/iPad.
 - `--no-open` — don't auto-launch Xcode. Drop it to open the project right away.
-- This generates `safari-app/ScrollSnap/ScrollSnap.xcodeproj`.
+- This generates `safari-app/SnagStuff/SnagStuff.xcodeproj`.
 
 **3. Open, build, and run in Xcode**
 
-1. Open `safari-app/ScrollSnap/ScrollSnap.xcodeproj` in Xcode.
-2. Select the **ScrollSnap (macOS)** scheme and press **Run** (▶). This builds a
+1. Open `safari-app/SnagStuff/SnagStuff.xcodeproj` in Xcode.
+2. Select the **SnagStuff (macOS)** scheme and press **Run** (▶). This builds a
    small container app that registers the extension with Safari, then launches
    the app. You can quit the app window once it's run — the extension stays
    registered.
@@ -178,10 +180,10 @@ xcrun safari-web-extension-converter dist-safari/ \
 2. **Safari → Develop menu →** check **"Allow Unsigned Extensions"** if you ran
    an unsigned/dev build. (You must re-check this after each Safari restart — it
    resets for security. Signing with your Apple ID avoids this.)
-3. **Safari → Settings → Extensions →** find **ScrollSnap** and tick it on.
+3. **Safari → Settings → Extensions →** find **SnagStuff** and tick it on.
    Grant it access to the sites you want to capture (Safari scopes host access
    per-site or "Always Allow on Every Website").
-4. The ScrollSnap button appears in Safari's toolbar (you may need to
+4. The SnagStuff button appears in Safari's toolbar (you may need to
    **View → Customize Toolbar** to drag it out). Click it for the capture modes,
    or use the default shortcuts when a page has focus.
 
@@ -222,11 +224,11 @@ Enter) to apply.
 
 - **Restricted pages can't be captured.** Browsers block all extensions from
   capturing privileged pages — `chrome://` / `about:` pages, the Web Store /
-  Add-ons site, and other internal pages. ScrollSnap shows a clear message
+  Add-ons site, and other internal pages. SnagStuff shows a clear message
   instead of failing silently.
 - **Rate-limit pauses on very long pages.** `captureVisibleTab` is capped to
   about 2 calls/second (`MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND` on Chromium;
-  Firefox throttles similarly). ScrollSnap stays under that, so a very long page
+  Firefox throttles similarly). SnagStuff stays under that, so a very long page
   takes a few seconds (roughly half a second per screenful). This is expected —
   the popup shows a "frame N / total" progress indicator.
 - **Safari needs the Xcode wrapper and saves differently.** Safari runs the same
@@ -243,7 +245,7 @@ Enter) to apply.
   whose primary scroller is an inner element (a chat pane, a virtualized list)
   may not capture their full inner content yet. Capturing a specific scrollable
   element is planned.
-- **Lazy content / animations.** ScrollSnap waits for paint plus a short settle
+- **Lazy content / animations.** SnagStuff waits for paint plus a short settle
   between scroll steps so lazy-loaded images render, but pages with slow or
   scroll-triggered animations may occasionally show a half-loaded frame. Re-run
   if needed.

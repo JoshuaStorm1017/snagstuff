@@ -25,8 +25,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 
-APP_NAME="ScrollSnap"
-BUNDLE_ID="com.joshstorm.scrollsnap"
+APP_NAME="SnagStuff"
+BUNDLE_ID="com.joshstorm.snagstuff"
 DIST_DIR="dist-safari"
 PROJECT_DIR="safari-app"
 
@@ -68,7 +68,7 @@ echo
 printf '   '; printf '%q ' "${CONVERT_CMD[@]}"; printf '\n'
 echo
 echo "Flag notes:"
-echo "  --macos-only  : ScrollSnap is a desktop capture tool; skip the iOS target."
+echo "  --macos-only  : SnagStuff is a desktop capture tool; skip the iOS target."
 echo "                  Drop this flag if you also want an iOS/iPadOS Safari target."
 echo "  --no-open     : don't auto-open Xcode (remove it to open the project)."
 echo "  --force       : overwrite an existing $PROJECT_DIR/ from a previous run."

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ScrollSnap — tiny per-browser packager (no dependencies).
+// SnagStuff — tiny per-browser packager (no dependencies).
 //
 //   node build.js          → builds dist-chrome/ and dist-firefox/
 //   node build.js all      → builds chrome + firefox + safari

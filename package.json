@@ -1,5 +1,5 @@
 {
-  "name": "scrollsnap",
+  "name": "snagstuff",
   "version": "1.0.0",
   "private": true,
   "description": "Full-page scrolling screenshot browser extension (Chrome/Edge/Brave/Firefox/Safari). Local-only.",
